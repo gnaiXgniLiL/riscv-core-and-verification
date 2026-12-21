@@ -72,3 +72,6 @@ obj_dir/
 *.fst
 *.vcd
 *.out
+
+# NEMU build artifacts
+nemu-rv32i/build/
