@@ -1,3 +1,5 @@
+> Baseline imported from the NJU PA / ysyx NEMU framework. Local changes in this snapshot: implemented minimal debugger commands (`si [N]` defaulting to `1`, `info r` for register state, and `x N ADDR` dumping `N` consecutive 4-byte words in hex from a literal address; skipped `info w` watchpoints and full `EXPR` evaluation) plus clean quit handling in `reg.c`, `monitor.c`, and `sdb.c`.
+
 # NEMU
 
 NEMU(NJU Emulator) is a simple but complete full-system emulator designed for teaching purpose.
