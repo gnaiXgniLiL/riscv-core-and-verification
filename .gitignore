@@ -75,3 +75,10 @@ obj_dir/
 
 # NEMU build artifacts
 nemu-rv32i/build/
+
+# AM & cpu-tests build artifacts
+abstract-machine/build/
+am-kernels/**/build/
+*.bin
+*.elf
+*.txt
