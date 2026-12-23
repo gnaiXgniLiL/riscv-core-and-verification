@@ -4,6 +4,25 @@ Chronological technical record of ISA reference modeling, single-cycle RTL desig
 
 ---
 
+## 2026-12-23 — Memory Load, Arithmetic, and Conditional Branch Instructions (`add` Benchmark Passed)
+
+### Summary
+Expanded the RV32I instruction coverage in `NEMU` (`inst.c`) by implementing word memory load, integer arithmetic, unsigned immediate comparison, and conditional branch instructions. Successfully verified the `add` bare-metal benchmark across 840 dynamic instructions (`HIT GOOD TRAP`).
+
+### Technical Accomplishments
+* **Memory & Arithmetic Operations:**
+  * Implemented `lw` (32-bit word load via `vaddr_read`), `add`, and `sub` within the `INSTPAT` decoding table.
+  * Implemented `sltiu` (unsigned immediate set-less-than), enabling support for `seqz` pseudo-instructions used in assertion checks.
+* **Control Flow & Conditional Branching:**
+  * Implemented `beq` and `bne` using `TYPE_B` sign-extended immediate offsets, properly updating `s->dnpc` on branch taken conditions to support loops and `beqz` pseudo-instructions.
+* **Verification:**
+  * Iteratively debugged instruction execution via disassembly inspection (`add-riscv32-nemu.txt`) and single-step tracing, achieving full pass (`HIT GOOD TRAP` at `pc = 0x80000120`) on the `add` benchmark.
+
+### Next Steps
+* Implement remaining RV32I instructions (signed/unsigned branches `blt`/`bge`/`bltu`/`bgeu`, sub-word memory accesses `lb`/`lh`/`lhu`/`sh`, shifts, and bitwise logic).
+* Run and validate the remaining `cpu-tests` suite.
+---
+
 ## 2026-12-22 — RISC-V Cross-Compilation Toolchain & Initial RV32I Instruction Execution
 
 ### Summary
