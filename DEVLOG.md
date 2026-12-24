@@ -4,6 +4,32 @@ Chronological technical record of ISA reference modeling, single-cycle RTL desig
 
 ---
 
+## 2026-12-24 — Complete RV32IM Instruction Set & Machine-Level Disassembly Analysis (`cpu-tests` Passed)
+
+### Summary
+Completed the remaining RV32I base integer and RV32M integer multiplication/division instructions in `NEMU` (`inst.c`), achieving full pass across all 33 core compute and memory benchmarks in the `am-kernels` (`cpu-tests`) regression suite. Conducted static disassembly analysis on bare-metal ELF binaries (`add-riscv32-nemu.elf`) to verify compiler inlining, stack frame allocation, and RISC-V ABI calling conventions.
+
+### Technical Accomplishments
+* **Full RV32I ISA Coverage (`inst.c`):**
+  * **Control Flow & Branches:** Implemented signed and unsigned conditional branches (`bge`, `blt`, `bltu`, `bgeu`) with proper `(sword_t)` type casting for signed comparisons.
+  * **Sub-Word Memory Access:** Implemented byte/half-word loads and stores (`lb`, `lh`, `lhu`, `sh`), applying `SEXT` sign-extension for signed byte/half-word loads (`8`-bit and `16`-bit).
+  * **ALU, Logic & Shifts:** Implemented `lui`, signed/unsigned comparisons (`slti`, `slt`, `sltu`), bitwise logic (`xori`, `ori`, `andi`, `xor`, `or`, `and`), and logical/arithmetic shifts (`slli`, `srli`, `srai`, `sll`, `srl`, `sra`) using 5-bit shift amount masking (`& 0x1f`) and arithmetic right-shift casting.
+* **RV32M Multiplication & Division Extension:**
+  * Implemented 32-bit and upper-32-bit multiplication (`mul`, `mulh`, `mulhsu`, `mulhu`) via 64-bit intermediate sign/zero extensions (`int64_t` / `uint64_t`).
+  * Implemented signed/unsigned division and remainder (`div`, `divu`, `rem`, `remu`), strictly handling RISC-V edge cases including division-by-zero (`~0u` / dividend) and signed `INT32_MIN / -1` overflow.
+* **Machine-Level Representation & ABI Inspection:**
+  * Inspected `riscv64-linux-gnu-objdump -d` output of `add-riscv32-nemu.elf`, tracing bare-metal stack initialization (`_start` setting `sp` to `_end`), function prologue callee-saved register preservation (`s0`–`s8`, `ra`), and `-O2` compiler function inlining.
+
+### Verification
+* Executed batch regression across `cpu-tests` (`make ARCH=riscv32-nemu NEMUFLAGS="-b" run`) at ~571k inst/s simulation throughput.
+* Verified **33/33** standalone compute, memory, recursion, and arithmetic benchmarks (`leap-year`, `mersenne`, `quick-sort`, `matrix-mul`, `crc32`, `mul-longlong`, `div`, `shift`, `unalign`, etc.) passed with `HIT GOOD TRAP` (excluding `wrong` negative test and `string`/`hello-str` pending `klib` string support).
+
+### Next Steps
+* Implement core memory and string manipulation routines (`memset`, `memcpy`, `memmove`, `memcmp`, `strlen`, `strcpy`, `strncpy`, `strcat`, `strcmp`, `strncmp`) in `abstract-machine/klib/src/string.c` to pass `string` and `hello-str`.
+* Begin single-cycle RISC-V RTL processor design (`D4`) and Verilator DPI-C co-simulation setup.
+
+---
+
 ## 2026-12-23 — Memory Load, Arithmetic, and Conditional Branch Instructions (`add` Benchmark Passed)
 
 ### Summary
