@@ -4,6 +4,28 @@ Chronological technical record of ISA reference modeling, single-cycle RTL desig
 
 ---
 
+## 2026-12-26 — Bare-Metal Runtime Libraries (`klib` String & `sprintf`) & Full `cpu-tests` Verification
+
+### Summary
+Completed the essential architecture-independent runtime library routines (`klib/src/string.c` and simplified `sprintf` in `klib/src/stdio.c`) for the `AbstractMachine` (`AM`) bare-metal environment. Verified `string` and `hello-str` benchmarks, achieving 100% pass across all applicable `am-kernels` (`cpu-tests`) test cases and concluding the `NEMU` + `AM` reference software phase (`D1`–`D3`).
+
+### Technical Accomplishments & Implementation Scope
+* **Memory & String Manipulation (`abstract-machine/klib/src/string.c`):**
+  * **Implementation Scope:** Reconstructed and typed out the standard memory (`memset`, `memcpy`, `memmove`, `memcmp`) and string (`strlen`, `strcpy`, `strncpy`, `strcat`, `strcmp`, `strncmp`) routines by referencing standard C99 idioms, focusing on grasping core pointer arithmetic, `void *` to `unsigned char *` byte-level casting, signed vs. unsigned byte comparison pitfalls, and bidirectional traversal for overlapping memory regions in `memmove`.
+* **Variadic String Formatting (`abstract-machine/klib/src/stdio.c`):**
+  * **Implementation Scope (Pragmatic Integration):** Adopted an existing lightweight `sprintf` template supporting `%s` and `%d` to unblock bare-metal test verification without getting bogged down in low-level decimal-to-ASCII conversion details. Focused on understanding the architectural/ABI skeleton: extracting variadic arguments via `<stdarg.h>` macros (`va_list`, `va_start`, `va_arg`, `va_end`) and scanning the format string into the output buffer.
+* **Runtime Execution Chain Inspection:**
+  * Traced the bare-metal execution lifecycle from `_start` (`start.S` stack pointer setup) through `_trm_init()` and `main()` to `halt()` (`mv a0, ret; ebreak`), diagnosing how unimplemented `klib` panics trigger out-of-bounds serial MMIO accesses (`0xa00003f8`) when peripheral devices are disabled.
+
+### Verification
+* Executed `make ARCH=riscv32-nemu ALL=string NEMUFLAGS="-b" run` and `make ARCH=riscv32-nemu ALL=hello-str NEMUFLAGS="-b" run`, passing both benchmarks with `HIT GOOD TRAP`.
+* Confirmed full pass across all **35/35** functional benchmarks in `cpu-tests` (excluding the intentional `wrong` negative test), freezing the golden software reference model ahead of RTL processor implementation.
+
+### Next Steps
+* Begin **Phase D4**: Implement an 8-instruction single-cycle RISC-V processor (`minirv` subset) in Verilog and integrate Verilator DPI-C memory and `ebreak` simulation hooks.
+
+---
+
 ## 2026-12-24 — Complete RV32IM Instruction Set & Machine-Level Disassembly Analysis (`cpu-tests` Passed)
 
 ### Summary

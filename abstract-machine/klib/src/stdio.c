@@ -15,8 +15,53 @@ int vsprintf(char *out, const char *fmt, va_list ap) {
 }
 
 int sprintf(char *out, const char *fmt, ...) {
-  panic("Not implemented");
+  va_list ap;
+  va_start(ap, fmt);
+  int j = 0; // j 专门记录 out 写到了第几个位置
+
+  for (int i = 0; fmt[i] != '\0'; i++) {
+    // 1. 普通字符：直接抄过去
+    if (fmt[i] != '%') {
+      out[j++] = fmt[i];
+      continue;
+    }
+
+    // 2. 遇到 '%'：下标往后挪一格，看格式符
+    i++;
+    if (fmt[i] == 's') {
+      char *s = va_arg(ap, char *);
+      for (int k = 0; s[k] != '\0'; k++) {
+        out[j++] = s[k];
+      }
+    } else if (fmt[i] == 'd') {
+      int val = va_arg(ap, int);
+      char tmp[16];
+      int idx = 0;
+
+      unsigned int uval;
+      if (val < 0) {
+        out[j++] = '-';
+        uval = (unsigned int)(-(val + 1)) + 1;
+      } else {
+        uval = val;
+      }
+
+      do {
+        tmp[idx++] = (uval % 10) + '0';
+        uval /= 10;
+      } while (uval > 0);
+
+      while (idx > 0) {
+        out[j++] = tmp[--idx];
+      }
+    }
+  }
+
+  out[j] = '\0'; // 字符串结尾补 '\0'
+  va_end(ap);
+  return j; // j 正好就是写入的总字符数
 }
+
 
 int snprintf(char *out, size_t n, const char *fmt, ...) {
   panic("Not implemented");
