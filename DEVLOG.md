@@ -3,6 +3,30 @@
 Chronological technical record of ISA reference modeling, single-cycle RTL design, and differential verification (`DiffTest`) for the RV32I processor project.
 
 ---
+## 2026-12-28 — Modular Single-Cycle RTL Core Skeleton & Initial `addi` Datapath Verification
+## Summary
+Transitioned from software ISA simulation to hardware RTL design (**Phase D4**), decoupling the standalone `npc-rtl` build system from legacy `ysyx-workbench` dependencies. Hand-wrote and debugged the initial modular single-cycle RISC-V processor skeleton (`IFU`, `IDU`, `RegFile`, `EXU`, and `top`) supporting the `addi` instruction, integrated a Verilator DPI-C simulation harness with FST waveform tracing, and verified sequential instruction execution across `0x80000000`–`0x8000000c` in GTKWave.
+### Technical Accomplishments & Implementation Scope
+
+- **Standalone Verilator Build System (`npc-rtl/Makefile`):**
+    - Removed legacy parent `../Makefile` and `git_commit` hooks to establish a self-contained build pipeline enforcing strict `-Wall` linting (`verilator --lint-only -Wall`) and `--trace-fst` waveform generation.
+- **Modular RTL Processor Core (`npc-rtl/vsrc/`):**
+    - **Implementation Scope (Hand-Written & Iteratively Debugged):** Authored the core RTL modules (`IFU.v`, `IDU.v`, `RegFile.v`, `EXU.v`, and `top.v`) from scratch based on single-cycle datapath specifications.
+    - **Microarchitectural Alignment:** Configured a 32×32-bit general-purpose `RegFile` (with `x0` hardwired to zero, asynchronous combinational reads, and synchronous rising-edge writes) and initialized the `PC` reset vector to `32'h8000_0000` to ensure seamless forward compatibility with full RV32I expansion (`C2`) and DiffTest (`C1`).
+    - **RTL Debugging & Hardware Thinking:** Resolved initial C-to-Verilog modeling pitfalls through `-Wall` static analysis and code review—including distinguishing `reg` state elements from combinational `wire` interconnects, explicitly declaring multi-bit wire widths to prevent 1-bit truncation, separating `assign` continuous assignments from `always @(posedge clk)` blocks, and gating register write-enable (`reg_wen && !rst`) during reset.
+- **C++ DPI-C Simulation Harness (`npc-rtl/csrc/main.cpp`):**
+    - **Implementation Scope (Template Integration):** Adopted a lightweight C++ Verilator testbench template providing clock/reset toggling, `VerilatedFstC` waveform dumping (`wave.fst`), and a DPI-C `pmem_read` memory stub preloaded with a 4-instruction `addi` test sequence (`0x00500093`, `0x00a08113`, `0xffd10193`, `0x00000013`).
+
+### Verification
+
+- Passed `verilator --lint-only -Wall --top-module top` with zero warnings across all Verilog source files (`common.v`, `IFU.v`, `IDU.v`, `RegFile.v`, `EXU.v`, `top.v`).
+- Executed `make wave`, confirming cycle-accurate `PC` increments (`0x80000000` -> `0x80000004` -> `0x80000008` -> `0x8000000c`) in console output and verifying intermediate register state updates (`x1 = 5`, `x2 = 15`, `x3 = 12`) in GTKWave.
+
+### Next Steps
+
+- Extend `IDU`, `EXU`, and `top` to support control flow (`jalr`) and DPI-C `ebreak` trap termination (`HIT GOOD/BAD TRAP`).
+- Implement `LSU` (`lw`, `lbu`, `sw`, `sb` with 4-byte aligned DPI-C memory masking) alongside `add` and `lui` to complete the 8-instruction `minirv` core and connect the `minirv-npc` AbstractMachine runtime.
+---
 
 ## 2026-12-26 — Bare-Metal Runtime Libraries (`klib` String & `sprintf`) & Full `cpu-tests` Verification
 
