@@ -3,6 +3,28 @@
 Chronological technical record of ISA reference modeling, single-cycle RTL design, and differential verification (`DiffTest`) for the RV32I processor project.
 
 ---
+## 2026-12-29 — Single-Cycle RTL Control Flow (`jalr`), DPI-C Trap (`ebreak`), and Arithmetic (`add`, `lui`)
+
+### Summary
+Extended `npc-rtl` to support `jalr`, `ebreak` DPI-C trap handling (`npc_trap`), and `add` / `lui`, passing `-Wall` lint checks and `HIT GOOD TRAP` simulation.
+
+### Technical Accomplishments & Implementation Scope
+- **Control Flow & Trap (`IDU.v`, `EXU.v`, `RegFile.v`, `top.v`)**:
+  - **Implementation Scope (Hand-Written & Iteratively Debugged)**: Decoded `jalr` (`7'b1100111`) and `ebreak` (`32'h0010_0073`), gating `reg_wen` strictly to register-writing instructions (`is_addi || is_jalr || is_add || is_lui`).
+  - **Dynamic Next-PC & Trap**: Computed `dnpc = (src1 + imm) & ~32'h1` while writing `snpc` (`pc + 4`) to `rd`; exposed `a0` (`x10`) from `RegFile` and invoked `npc_trap(a0)` on `posedge clk` when `!rst && is_ebreak`.
+- **Arithmetic & Immediate Expansion (`IDU.v`, `EXU.v`, `top.v`)**:
+  - **Implementation Scope (Hand-Written & Iteratively Debugged)**: Added `add` (`7'b0110011`, `funct3=000`, `funct7=0000000`) and `lui` (`7'b0110111`), wiring `rs2` (`inst[24:20]`) to `RegFile` port 2, muxing U-type `{inst[31:12], 12'b0}` against I-type immediates in `IDU`, and sharing one 32-bit adder (`src1 + op2`) in `EXU`.
+- **C++ Simulation Harness (`npc-rtl/csrc/main.cpp`)**:
+  - **Implementation Scope (Template Integration)**: Updated the loop to halt via `npc_trap` and verified a `lui` + `addi` + `jalr` + `add` + `ebreak` self-check sequence.
+
+### Verification
+- Passed `verilator --lint-only -Wall --top-module top` with zero warnings across all modules.
+- Confirmed exact PC redirection (`0x80000010 -> 0x00000018 -> 0x0000001c -> 0x80000014`) and `HIT GOOD TRAP at pc = 0x80000018 (code = 0)`.
+
+### Next Steps
+- Implement `LSU.v` (`lw`, `lbu`, `sw`, `sb`) with 4-byte aligned DPI-C memory masking (`wmask`).
+- Add `.bin` image loading and wire `ARCH=minirv-npc` (`halt()` via `ebreak` + `run` target) to execute `cpu-tests`.
+
 ## 2026-12-28 — Modular Single-Cycle RTL Core Skeleton & Initial `addi` Datapath Verification
 ## Summary
 Transitioned from software ISA simulation to hardware RTL design (**Phase D4**), decoupling the standalone `npc-rtl` build system from legacy `ysyx-workbench` dependencies. Hand-wrote and debugged the initial modular single-cycle RISC-V processor skeleton (`IFU`, `IDU`, `RegFile`, `EXU`, and `top`) supporting the `addi` instruction, integrated a Verilator DPI-C simulation harness with FST waveform tracing, and verified sequential instruction execution across `0x80000000`–`0x8000000c` in GTKWave.
