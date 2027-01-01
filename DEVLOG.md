@@ -3,6 +3,18 @@
 Chronological technical record of ISA reference modeling, single-cycle RTL design, and differential verification (`DiffTest`) for the RV32I processor project.
 
 ---
+## 2027-01-01 — Complete ysyx D4: Hand-Written LSU Datapath & AM minirv-npc Integration (35/35 PASS)
+
+- **RTL Implementation & Iterative Debugging (`npc-rtl/vsrc/LSU.v`, `IDU.v`, `EXU.v`, `top.v`)**:
+  - Hand-wrote `LSU.v` (with iterative code review) for `lw`, `lbu`, `sw`, and `sb` using 4-byte aligned DPI-C `pmem_read` / `pmem_write`; resolved combinational vs. sequential `pmem_read` timing, `sb` low-byte (`wdata[7:0]`) lane shifting, byte-mask (`wmask`) generation, and latch prevention.
+  - Extended `IDU.v` with format-based immediate decoding (`immI`, `immU`, `immS` via `type_U` / `type_S`), internal `is_addi` wire, and `reg_wen` for load instructions; cleaned up unused ports in `EXU.v`.
+  - Wired `LSU` and write-back selection in `top.v`, debugging and fixing port contention (`MULTIDRIVEN` on `alu_res`), `rs2` vs. `rdata2` data-width mismatch, and `is_lw` vs. `is_sw` MUX typo to pass `verilator --lint-only -Wall` with zero warnings.
+- **Simulation Harness & AM Runtime Integration (`npc-rtl/csrc/main.cpp`, `abstract-machine`)**:
+  - Integrated a standard DPI-C C++ simulation harness supporting `.bin` image loading and 128 MB aligned `pmem` access.
+  - Configured `halt()` (`mv a0, code; ebreak`) in `abstract-machine/am/src/riscv/npc/trm.c` and the `run` target in `abstract-machine/scripts/platform/npc.mk`, passing all 35/35 valid `cpu-tests` benchmarks (`HIT GOOD TRAP`, excluding expected-fail `wrong` and `sp/gp/tp`-dependent `riscv-arch-test`).
+- **Next Step / Review Note**:
+  - Scheduled a dedicated review session to thoroughly internalize the `vsrc/` datapath signal flow, `csrc/main.cpp` DPI-C harness internals, and AM build/boot flow before starting C1/C2 DiffTest.
+
 ## 2026-12-29 — Single-Cycle RTL Control Flow (`jalr`), DPI-C Trap (`ebreak`), and Arithmetic (`add`, `lui`)
 
 ### Summary
